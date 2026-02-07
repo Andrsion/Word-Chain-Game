@@ -726,6 +726,7 @@ def run_ui(
     frameless: bool,
     window_size: tuple[int, int] = (520, 720),
     port: int | None = None,
+    host: str | None = None,
 ):
     from nicegui import app, ui
 
@@ -752,29 +753,30 @@ def run_ui(
 
         ui.query(".nicegui-content").classes("py-0")
         with ui.column().classes("w-full h-screen"):
-            with ui.row().classes("w-full items-center justify-end px-2 py-1"):
-                btn_min = ui.button("-", color=None).props("flat dense")
-                btn_min.classes("text-base w-10")
-                btn_close = ui.button("×", color=None).props("flat dense")
-                btn_close.classes("text-base w-10 text-red-600 hover:text-red-700")
+            if native:
+                with ui.row().classes("w-full items-center justify-end px-2 py-1"):
+                    btn_min = ui.button("-", color=None).props("flat dense")
+                    btn_min.classes("text-base w-10")
+                    btn_close = ui.button("×", color=None).props("flat dense")
+                    btn_close.classes("text-base w-10 text-red-600 hover:text-red-700")
 
-                def minimize_window():
-                    try:
-                        app.native.main_window.minimize()
-                    except Exception:
-                        pass
-
-                def close_window():
-                    try:
-                        app.shutdown()
-                    except Exception:
+                    def minimize_window():
                         try:
-                            app.native.main_window.destroy()
+                            app.native.main_window.minimize()
                         except Exception:
                             pass
 
-                btn_min.on("click", lambda: minimize_window())
-                btn_close.on("click", lambda: close_window())
+                    def close_window():
+                        try:
+                            app.shutdown()
+                        except Exception:
+                            try:
+                                app.native.main_window.destroy()
+                            except Exception:
+                                pass
+
+                    btn_min.on("click", lambda: minimize_window())
+                    btn_close.on("click", lambda: close_window())
 
             with ui.column().classes("w-full max-w-2xl mx-auto px-4 pb-4 gap-2"):
                 state.ui.status = ui.label("")
@@ -1057,13 +1059,16 @@ def run_ui(
     run_kwargs: dict[str, Any] = {
         "title": "Word Chain",
         "reload": False,
-        "native": native,
-        "frameless": frameless,
-        "window_size": window_size,
-        "show": not native,
+        "show": False,
     }
+    if native:
+        run_kwargs["native"] = True
+        run_kwargs["frameless"] = frameless
+        run_kwargs["window_size"] = window_size
     if port is not None:
         run_kwargs["port"] = int(port)
+    if host is not None:
+        run_kwargs["host"] = str(host)
     ui.run(**run_kwargs)
 
 
@@ -1247,6 +1252,7 @@ def main():
     parser = argparse.ArgumentParser(description="单词接龙（NiceGUI）")
     parser.add_argument("--test", action="store_true", help="运行内置单元测试并退出")
     parser.add_argument("--browser", action="store_true", help="用浏览器打开页面（不使用原生 WebView 窗口）")
+    parser.add_argument("--native", action="store_true", help="使用原生窗口模式（需要 pywebview）")
     parser.add_argument(
         "--frameless",
         default=True,
@@ -1261,11 +1267,33 @@ def main():
     if args.test:
         raise SystemExit(_run_tests())
 
+    in_headless_linux = bool(sys.platform.startswith("linux")) and not (
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    )
+    in_cloud = bool(os.environ.get("PORT") or os.environ.get("RENDER") or os.environ.get("RAILWAY_ENVIRONMENT"))
+    default_native = False
+    if args.native:
+        native = True
+    elif args.browser:
+        native = False
+    else:
+        native = default_native
+
+    if in_headless_linux and native:
+        native = False
+
+    if not native and args.port is None:
+        try:
+            args.port = int(os.environ.get("PORT") or "8080")
+        except Exception:
+            args.port = 8080
+
     run_ui(
-        native=not args.browser,
+        native=native,
         frameless=bool(args.frameless),
         window_size=(int(args.width), int(args.height)),
         port=args.port,
+        host=("0.0.0.0" if not native else None),
     )
 
 

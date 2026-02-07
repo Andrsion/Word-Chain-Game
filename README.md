@@ -7,29 +7,35 @@
 - 提示：根据当前需要的首字母给出候选词
 
 ## 安装依赖
-在本目录执行：
+在 `Word-Chain-Game` 目录执行：
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
 ## 运行
-在本目录执行：
+在 `Word-Chain-Game` 目录执行：
 
 ```bash
 python word_chain_game.py
 ```
 
-默认会以原生窗口（pywebview）运行，并使用无边框窗口来嵌入 NiceGUI 页面。
+默认以 Web 模式运行（适合 Render/Fly/Railway 等云部署）。
 
-如果你希望使用浏览器模式（传统 Web 页面），执行：
+如果你希望使用原生窗口模式（更“桌面应用”），先安装：
 
 ```bash
-python word_chain_game.py --browser
+python -m pip install -r requirements-desktop.txt
+```
+
+然后执行：
+
+```bash
+python word_chain_game.py --native
 ```
 
 ## 测试
-在本目录执行：
+在 `Word-Chain-Game` 目录执行：
 
 ```bash
 python word_chain_game.py --test
